@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F.3 物理探究：神秘介質折射實驗</title>
+    <style>
+        /* 數學變數使用襯線字體 */
+        i, em {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            padding: 0 2px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 1200px;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background-color: #ffffff;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .data-panel {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border: 1px solid #ccc;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-family: 'Courier New', monospace;
+            z-index: 10;
+        }
+
+        .data-row {
+            margin: 5px 0;
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+
+        .data-label {
+            display: inline-block;
+            width: 130px;
+        }
+
+        .data-value {
+            color: #d63384;
+        }
+
+        .controls {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .control-group {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        h3 {
+            margin-top: 0;
+            color: #444;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 8px;
+            display: inline-block;
+        }
+
+        input[type=range] {
+            width: 100%;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .medium-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .medium-btn {
+            padding: 12px 5px;
+            border: 1px solid #6c757d;
+            background-color: white;
+            color: #495057;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .medium-btn:hover {
+            background-color: #e2e6ea;
+            border-color: #007bff;
+            color: #007bff;
+        }
+
+        .medium-btn.active {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+            box-shadow: 0 0 8px rgba(0, 123, 255, 0.5);
+        }
+
+        .instruction {
+            font-size: 14px;
+            color: #555;
+            line-height: 1.5;
+            margin-top: 10px;
+            padding: 10px;
+            background: #e7f3ff;
+            border-left: 4px solid #0d6efd;
+            border-radius: 4px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>中三物理：探究斯涅耳定律 (Snell's Law)</h1>
+    <div class="subtitle">實驗目標：找出不同組別「神秘介質」的折射率</div>
+
+    <div class="main-container">
+        <div class="canvas-wrapper">
+            <canvas id="simCanvas" width="700" height="500"></canvas>
+            
+            <div class="data-panel">
+                <div class="data-row">
+                    <span class="data-label">當前介質:</span>
+                    <span class="data-value" id="disp-group">第 1 組</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">入射角 <i>i</i>:</span>
+                    <span class="data-value" id="disp-i">45.0°</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">折射角 <i>r</i>:</span>
+                    <span class="data-value" id="disp-r">36.1°</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            
+            <div class="control-group">
+                <h3>1. 選擇實驗組別</h3>
+                <p>請點擊分配給你們組別的介質：</p>
+                <div class="medium-grid" id="mediumButtons">
+                    </div>
+            </div>
+
+            <div class="control-group">
+                <h3>2. 控制雷射筆</h3>
+                <p>改變入射角度 <i>i</i>：</p>
+                <input type="range" id="angleSlider" min="0" max="85" value="45" step="0.1">
+                <div class="slider-labels">
+                    <span>0° (法線)</span>
+                    <span>85°</span>
+                </div>
+            </div>
+
+            <div class="instruction">
+                <strong>實驗步驟：</strong>
+                <ol style="margin-left: -20px;">
+                    <li>選擇組別編號。</li>
+                    <li>改變入射角 <i>i</i>，記錄對應的折射角 <i>r</i>。</li>
+                    <li>收集至少 5 組數據。</li>
+                    <li>繪製 sin <i>i</i> 對 sin <i>r</i> 的圖表，求出斜率即為折射率 <i>n</i>。</li>
+                </ol>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+    // 確保 DOM 載入後才執行 JS
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- 變數設定 ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('angleSlider');
+        const mediumContainer = document.getElementById('mediumButtons');
+        
+        // 顯示 DOM 元素
+        const dispGroup = document.getElementById('disp-group');
+        const dispI = document.getElementById('disp-i');
+        const dispR = document.getElementById('disp-r');
+
+        // 模擬參數
+        const cx = canvas.width / 2; // 圓心 X
+        const cy = 250;              // 圓心 Y (介面線)
+        const radius = 200;          // 半圓半徑
+        const laserLength = 300;     // 雷射長度
+        
+        // --- 指定的折射率數值 ---
+        const refractiveIndices = [1.1, 1.25, 1.4, 1.55, 1.7, 1.85, 1.9, 2.0, 2.1];
+
+        // 狀態變數
+        let n1 = 1.00; // 空氣折射率
+        let n2 = refractiveIndices[0]; // 預設為第1組 (1.1)
+        let incidentAngleDeg = 45; // 預設入射角
+
+        // --- 初始化函數 ---
+        
+        // 生成 9 個介質按鈕
+        function initButtons() {
+            mediumContainer.innerHTML = ''; 
+
+            for (let i = 0; i < refractiveIndices.length; i++) {
+                let val = refractiveIndices[i];
+                
+                const btn = document.createElement('button');
+                btn.className = 'medium-btn';
+                
+                // 預設選中第一個
+                if (i === 0) {
+                    btn.classList.add('active'); 
+                    dispGroup.innerText = `第 ${i + 1} 組`;
+                }
+                
+                // 按鈕文字
+                btn.innerText = `第 ${i + 1} 組`;
+                
+                // 數據綁定
+                btn.dataset.ri = val;
+                btn.dataset.label = `第 ${i + 1} 組`;
+                
+                // 點擊事件
+                btn.addEventListener('click', handleButtonClick);
+                
+                mediumContainer.appendChild(btn);
+            }
+        }
+
+        // 處理按鈕點擊
+        function handleButtonClick(e) {
+            // UI 更新
+            const currentActive = mediumContainer.querySelector('.medium-btn.active');
+            if (currentActive) {
+                currentActive.classList.remove('active');
+            }
+            e.target.classList.add('active');
+            
+            // 變數更新
+            n2 = parseFloat(e.target.dataset.ri);
+            dispGroup.innerText = e.target.dataset.label;
+            
+            // 重繪
+            draw();
+        }
+
+        // 滑桿事件監聽
+        slider.addEventListener('input', (e) => {
+            incidentAngleDeg = parseFloat(e.target.value);
+            draw();
+        });
+
+        // --- 核心繪圖與計算邏輯 ---
+
+        function toRad(deg) { return deg * Math.PI / 180; }
+        function toDeg(rad) { return rad * 180 / Math.PI; }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 計算角度 (Snell's Law: n1 * sin(i) = n2 * sin(r))
+            let theta_i = toRad(incidentAngleDeg);
+            let sin_r = (n1 * Math.sin(theta_i)) / n2;
+            
+            // 防錯
+            if (sin_r > 1) sin_r = 1; 
+            if (sin_r < -1) sin_r = -1;
+
+            let theta_r = Math.asin(sin_r);
+            let refractedAngleDeg = toDeg(theta_r);
+
+            // 更新數據顯示
+            dispI.innerText = incidentAngleDeg.toPrecision(3) + "°";
+            dispR.innerText = refractedAngleDeg.toPrecision(3) + "°";
+
+            // 繪製背景量角器
+            drawProtractor();
+
+            // 繪製半圓介質
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI); 
+            // 顏色深淺：基於折射率變化 (1.1最淺, 2.1最深)
+            // 將範圍 1.1~2.1 映射到 alpha 0.2~0.8
+            let alpha = 0.2 + (n2 - 1.1) * 0.6;
+            ctx.fillStyle = `rgba(100, 149, 237, ${alpha})`; 
+            ctx.fill();
+            ctx.strokeStyle = '#4169e1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 繪製法線
+            ctx.beginPath();
+            ctx.setLineDash([5, 5]);
+            ctx.moveTo(cx, cy - 220);
+            ctx.lineTo(cx, cy + 220);
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.setLineDash([]); 
+
+            // 繪製雷射光
+            
+            // 入射光
+            let ix = cx - laserLength * Math.sin(theta_i);
+            let iy = cy - laserLength * Math.cos(theta_i);
+            drawLaser(ix, iy, cx, cy);
+
+            // 折射光
+            let rx = cx + laserLength * Math.sin(theta_r);
+            let ry = cy + laserLength * Math.cos(theta_r);
+            drawLaser(cx, cy, rx, ry, true);
+
+            // 圓心
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+            ctx.fillStyle = 'black';
+            ctx.fill();
+        }
+
+        function drawLaser(x1, y1, x2, y2, isInside = false) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#ff4d4d';
+            if (isInside) ctx.globalAlpha = 0.8;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1.0;
+        }
+
+        function drawProtractor() {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.font = "12px Arial";
+            ctx.fillStyle = "#888";
+            ctx.strokeStyle = "#ccc";
+            ctx.lineWidth = 1;
+
+            // 上半圓 (入射角刻度)
+            for (let ang = -90; ang <= 90; ang += 2) {
+                let rad = toRad(ang - 90);
+                let len = (ang % 10 === 0) ? 20 : (ang % 5 === 0 ? 15 : 10);
+                
+                let rStart = radius + 10;
+                let rEnd = rStart + len;
+                let x1 = rStart * Math.cos(rad);
+                let y1 = rStart * Math.sin(rad);
+                let x2 = rEnd * Math.cos(rad);
+                let y2 = rEnd * Math.sin(rad);
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+
+                if (ang % 10 === 0 && ang >= 0) {
+                    let displayAngle = Math.abs(ang);
+                    let tickRad = toRad(ang - 90);
+                    let tx = (radius + 40) * Math.cos(tickRad);
+                    let ty = (radius + 40) * Math.sin(tickRad);
+                    
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(displayAngle + "°", tx, ty);
+                }
+            }
+            
+            // 下半圓 (折射角刻度)
+            for (let ang = -90; ang <= 90; ang += 10) {
+                 let tickRad = toRad(ang + 90);
+                 let tx = (radius + 40) * Math.cos(tickRad);
+                 let ty = (radius + 40) * Math.sin(tickRad);
+                 ctx.fillText(Math.abs(ang) + "°", tx, ty);
+                 
+                 let rStart = radius + 10;
+                 let rEnd = radius + 20;
+                 let lx1 = rStart * Math.cos(tickRad);
+                 let ly1 = rStart * Math.sin(tickRad);
+                 let lx2 = rEnd * Math.cos(tickRad);
+                 let ly2 = rEnd * Math.sin(tickRad);
+                 
+                 ctx.beginPath();
+                 ctx.moveTo(lx1, ly1);
+                 ctx.lineTo(lx2, ly2);
+                 ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // --- 啟動 ---
+        initButtons();
+        draw();
+    });
+</script>
+</body>
+</html>
