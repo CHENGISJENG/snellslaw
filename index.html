@@ -50,6 +50,7 @@
             border: 2px solid #ddd;
             border-radius: 8px;
             background-color: #ffffff;
+            overflow: hidden; /* 防止雷射筆旋轉時超出邊界 */
         }
 
         canvas {
@@ -242,14 +243,14 @@
         const cx = canvas.width / 2; // 圓心 X
         const cy = 250;              // 圓心 Y (介面線)
         const radius = 200;          // 半圓半徑
-        const laserLength = 300;     // 雷射長度
+        const laserLength = 260;     // 雷射光束長度 (稍微縮短以容納雷射筆)
         
         // --- 指定的折射率數值 ---
         const refractiveIndices = [1.1, 1.25, 1.4, 1.55, 1.7, 1.85, 1.9, 2.0, 2.1];
 
         // 狀態變數
         let n1 = 1.00; // 空氣折射率
-        let n2 = refractiveIndices[0]; // 預設為第1組 (1.1)
+        let n2 = refractiveIndices[0]; // 預設為第1組
         let incidentAngleDeg = 45; // 預設入射角
 
         // --- 初始化函數 ---
@@ -315,11 +316,10 @@
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // 計算角度 (Snell's Law: n1 * sin(i) = n2 * sin(r))
+            // 計算角度 (Snell's Law)
             let theta_i = toRad(incidentAngleDeg);
             let sin_r = (n1 * Math.sin(theta_i)) / n2;
             
-            // 防錯
             if (sin_r > 1) sin_r = 1; 
             if (sin_r < -1) sin_r = -1;
 
@@ -330,14 +330,12 @@
             dispI.innerText = incidentAngleDeg.toPrecision(3) + "°";
             dispR.innerText = refractedAngleDeg.toPrecision(3) + "°";
 
-            // 繪製背景量角器
+            // 1. 繪製背景量角器
             drawProtractor();
 
-            // 繪製半圓介質
+            // 2. 繪製半圓介質
             ctx.beginPath();
             ctx.arc(cx, cy, radius, 0, Math.PI); 
-            // 顏色深淺：基於折射率變化 (1.1最淺, 2.1最深)
-            // 將範圍 1.1~2.1 映射到 alpha 0.2~0.8
             let alpha = 0.2 + (n2 - 1.1) * 0.6;
             ctx.fillStyle = `rgba(100, 149, 237, ${alpha})`; 
             ctx.fill();
@@ -345,7 +343,7 @@
             ctx.lineWidth = 2;
             ctx.stroke();
 
-            // 繪製法線
+            // 3. 繪製法線
             ctx.beginPath();
             ctx.setLineDash([5, 5]);
             ctx.moveTo(cx, cy - 220);
@@ -355,26 +353,86 @@
             ctx.stroke();
             ctx.setLineDash([]); 
 
-            // 繪製雷射光
+            // 4. 計算雷射起點與繪製光線
             
-            // 入射光
+            // A. 入射光起點
             let ix = cx - laserLength * Math.sin(theta_i);
             let iy = cy - laserLength * Math.cos(theta_i);
-            drawLaser(ix, iy, cx, cy);
+            
+            // 繪製雷射筆本體 (畫在光線之前，確保光線看起來是從裡面射出)
+            drawLaserPointer(ix, iy, cx, cy);
 
-            // 折射光
+            // 繪製入射光
+            drawLaserBeam(ix, iy, cx, cy);
+
+            // B. 折射光終點
             let rx = cx + laserLength * Math.sin(theta_r);
             let ry = cy + laserLength * Math.cos(theta_r);
-            drawLaser(cx, cy, rx, ry, true);
+            drawLaserBeam(cx, cy, rx, ry, true);
 
-            // 圓心
+            // C. 圓心
             ctx.beginPath();
             ctx.arc(cx, cy, 3, 0, Math.PI * 2);
             ctx.fillStyle = 'black';
             ctx.fill();
         }
 
-        function drawLaser(x1, y1, x2, y2, isInside = false) {
+        // 新增：繪製雷射筆圖案的函數
+        function drawLaserPointer(startX, startY, targetX, targetY) {
+            ctx.save();
+            
+            // 1. 移動座標系到雷射筆尖端 (startX, startY)
+            ctx.translate(startX, startY);
+            
+            // 2. 計算旋轉角度：讓雷射筆對準圓心
+            // Math.atan2(y, x) 計算與 X 軸的夾角
+            let angle = Math.atan2(targetY - startY, targetX - startX);
+            ctx.rotate(angle);
+            
+            // 現在 (0,0) 是筆尖，X 軸正方向指向圓心
+            // 我們向左畫雷射筆 (負 X 方向)
+
+            // 陰影效果
+            ctx.shadowColor = 'rgba(0,0,0,0.3)';
+            ctx.shadowBlur = 5;
+            ctx.shadowOffsetY = 2;
+
+            // --- 雷射筆主體 (金屬圓柱) ---
+            let lg = ctx.createLinearGradient(0, -10, 0, 10); // 垂直漸變製造金屬感
+            lg.addColorStop(0, '#444');
+            lg.addColorStop(0.5, '#888');
+            lg.addColorStop(1, '#444');
+            
+            ctx.fillStyle = lg;
+            // 畫筆身：從 x=-70 到 x=-10 (長60, 寬20)
+            ctx.fillRect(-70, -10, 60, 20); 
+
+            // --- 筆頭 (銀色金屬環) ---
+            let sg = ctx.createLinearGradient(0, -9, 0, 9);
+            sg.addColorStop(0, '#999');
+            sg.addColorStop(0.5, '#eee');
+            sg.addColorStop(1, '#999');
+            ctx.fillStyle = sg;
+            // 畫筆頭：從 x=-10 到 x=0
+            ctx.fillRect(-10, -9, 10, 18);
+
+            // --- 按鈕 (紅色) ---
+            ctx.fillStyle = '#d00';
+            // 稍微凸起
+            ctx.fillRect(-55, -12, 12, 4);
+
+            // --- 警告標籤 (黃色) ---
+            ctx.fillStyle = '#fc0';
+            ctx.beginPath();
+            ctx.moveTo(-45, -5);
+            ctx.lineTo(-35, -5);
+            ctx.lineTo(-40, 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawLaserBeam(x1, y1, x2, y2, isInside = false) {
             ctx.beginPath();
             ctx.moveTo(x1, y1);
             ctx.lineTo(x2, y2);
@@ -454,5 +512,4 @@
     });
 </script>
 </body>
-
 </html>
